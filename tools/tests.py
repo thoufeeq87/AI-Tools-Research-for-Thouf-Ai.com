@@ -89,3 +89,36 @@ class HealthTests(TestCase):
         with self.settings(ALLOWED_HOSTS=["example.com"]):
             r = self.client.get("/healthz", HTTP_HOST="127.0.0.1")
             self.assertEqual(r.status_code, 200)
+
+
+class EditTests(TestCase):
+    def setUp(self):
+        self.tool = AITool.objects.create(name="Old", website="https://old.com", easy_to_use="yes")
+
+    def test_edit_page_prefilled_without_draft_ui(self):
+        r = self.client.get(reverse("tool_edit", args=[self.tool.pk]))
+        self.assertContains(r, 'value="Old"')
+        self.assertNotContains(r, "draft-status")
+        self.assertNotContains(r, "draft.js")
+
+    def test_edit_updates_same_row(self):
+        r = self.client.post(reverse("tool_edit", args=[self.tool.pk]), {
+            "name": "New", "website": "new.com", "affiliate_application": "Yes", "easy_to_use": "no"})
+        self.assertRedirects(r, reverse("tool_list"))
+        self.assertEqual(AITool.objects.count(), 1)
+        t = AITool.objects.get()
+        self.assertEqual((t.name, t.website, t.easy_to_use), ("New", "https://new.com", "no"))
+
+    def test_edit_validates_and_404(self):
+        r = self.client.post(reverse("tool_edit", args=[self.tool.pk]), {"name": "", "website": ""})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(AITool.objects.get().name, "Old")
+        self.assertEqual(self.client.get(reverse("tool_edit", args=[999])).status_code, 404)
+
+    def test_list_links_to_edit(self):
+        self.assertContains(self.client.get(reverse("tool_list")), reverse("tool_edit", args=[self.tool.pk]))
+
+    def test_edit_does_not_touch_draft(self):
+        Draft.objects.create(pk=1, data={"name": "keep"})
+        self.client.post(reverse("tool_edit", args=[self.tool.pk]), {"name": "N", "website": "n.com", "affiliate_application": "No"})
+        self.assertEqual(Draft.objects.count(), 1)

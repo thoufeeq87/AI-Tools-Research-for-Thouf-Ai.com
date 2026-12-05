@@ -2,7 +2,7 @@ import json
 
 from django.contrib import messages
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .forms import AIToolForm
@@ -57,6 +57,21 @@ def tool_create(request):
         "price_tiers": AITool.PRICE_TIER_PRESETS,
         "prompts": PROMPTS,
         "draft_restored": draft is not None,
+    })
+
+
+def tool_edit(request, pk):
+    tool = get_object_or_404(AITool, pk=pk)
+    form = AIToolForm(request.POST or None, instance=tool)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"Updated #{tool.pk}: {tool.name}")
+        return redirect("tool_list")
+    return render(request, "tools/tool_form.html", {
+        "form": form,
+        "tool": tool,  # presence of `tool` switches the template to edit mode (no draft)
+        "price_tiers": AITool.PRICE_TIER_PRESETS,
+        "prompts": PROMPTS,
     })
 
 

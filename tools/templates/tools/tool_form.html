@@ -1,13 +1,15 @@
 {% extends "core/base.html" %}
 {% load static %}
-{% block title %}Add AI tool{% endblock %}
+{% block title %}{% if tool %}Edit #{{ tool.pk }}{% else %}Add AI tool{% endif %}{% endblock %}
 {% block content %}
 <div class="mb-6 flex items-end justify-between">
-  <h1 class="text-2xl font-bold">Add an AI tool</h1>
+  <h1 class="text-2xl font-bold">{% if tool %}Edit #{{ tool.pk }}: {{ tool.name }}{% else %}Add an AI tool{% endif %}</h1>
+  {% if not tool %}
   <div class="text-sm text-slate-500"><span id="draft-status">{% if draft_restored %}Draft restored{% else %}Draft autosaves as you type{% endif %}</span>
     · <button type="button" id="clear-draft" class="underline hover:text-red-600">Clear draft</button></div>
+  {% endif %}
 </div>
-<form method="post" id="tool-form" data-save-url="{% url 'draft_save' %}" data-clear-url="{% url 'draft_clear' %}" class="space-y-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+<form method="post" id="tool-form" {% if not tool %}data-save-url="{% url 'draft_save' %}" data-clear-url="{% url 'draft_clear' %}" {% endif %}class="space-y-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
   {% csrf_token %}
   {{ form.non_field_errors }}
   {% for field in form %}
@@ -32,8 +34,9 @@
     </div>
   {% endfor %}
   <datalist id="price-tiers">{% for t in price_tiers %}<option value="{{ t }}">{% endfor %}</datalist>
-  <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white hover:bg-indigo-700">Save tool</button>
+  <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white hover:bg-indigo-700">{% if tool %}Save changes{% else %}Save tool{% endif %}</button>
+  {% if tool %}<a href="{% url 'tool_list' %}" class="ml-3 text-slate-600 underline">Cancel</a>{% endif %}
 </form>
 {% endblock %}
-{% block scripts %}{{ prompts|json_script:'prompts-data' }}<script src="{% static 'tools/draft.js' %}"></script>
+{% block scripts %}{{ prompts|json_script:'prompts-data' }}{% if not tool %}<script src="{% static 'tools/draft.js' %}"></script>{% endif %}
 <script src="{% static 'tools/prompt.js' %}"></script>{% endblock %}
