@@ -1,0 +1,37 @@
+# Deploy on Coolify (Contabo VPS) with PostgreSQL
+
+## 1. Push the repo
+Coolify deploys from Git. Push this repo to GitHub/GitLab (private is fine) and connect it in Coolify.
+
+## 2. Create the PostgreSQL database
+Coolify → your Project → **+ New → Database → PostgreSQL**. Start it, then copy its
+**Postgres URL (internal)**, e.g. `postgres://postgres:PASSWORD@<service-uuid>:5432/postgres`.
+
+## 3. Create the app
+**+ New → Application →** your Git repo, branch `main`.
+- Build Pack: **Dockerfile**
+- Port: **8000**
+- Domain: e.g. `https://tools.thoufai.com` (point its DNS A record to the Contabo server IP first)
+- Put the app and the database in the same Coolify project/network.
+
+## 4. Environment variables (app → Environment Variables)
+| Variable | Value |
+|---|---|
+| `DJANGO_SECRET_KEY` | long random string (`python -c "import secrets;print(secrets.token_urlsafe(50))"`) |
+| `DJANGO_DEBUG` | `0` |
+| `DJANGO_ALLOWED_HOSTS` | `tools.thoufai.com` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://tools.thoufai.com` |
+| `DATABASE_URL` | the internal Postgres URL from step 2 |
+| `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_PASSWORD` / `DJANGO_SUPERUSER_EMAIL` | optional: creates the admin user on first start (remove the password afterwards) |
+
+## 5. Deploy
+Click **Deploy**. On each start the container runs `migrate`, then gunicorn. Health check: `/healthz`.
+Admin: `https://<domain>/admin/`.
+
+## Notes
+- Static files are served by WhiteNoise (collected at image build).
+- Do not set `APP_PREFIX` in production (it is only for the code-server proxy).
+- The form/list pages have no login. Before making the domain public, protect them
+  (Django login or Coolify/Traefik basic auth).
+- Backups: enable scheduled backups on the Postgres resource in Coolify.
+- Local dev still uses SQLite when `DATABASE_URL` is unset.
