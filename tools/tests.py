@@ -80,3 +80,12 @@ class TestFieldsTests(TestCase):
     def test_new_fields_optional(self):
         self.client.post(reverse("tool_create"), {"name": "Foo", "website": "foo.com", "affiliate_application": "No"})
         self.assertEqual(AITool.objects.get().easy_to_use, "")
+
+
+class HealthTests(TestCase):
+    def test_healthz_ignores_allowed_hosts(self):
+        r = self.client.get("/healthz", HTTP_HOST="127.0.0.1:8000")
+        self.assertEqual((r.status_code, r.content), (200, b"ok"))
+        with self.settings(ALLOWED_HOSTS=["example.com"]):
+            r = self.client.get("/healthz", HTTP_HOST="127.0.0.1")
+            self.assertEqual(r.status_code, 200)
