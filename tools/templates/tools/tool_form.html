@@ -1,0 +1,39 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Add AI tool{% endblock %}
+{% block content %}
+<div class="mb-6 flex items-end justify-between">
+  <h1 class="text-2xl font-bold">Add an AI tool</h1>
+  <div class="text-sm text-slate-500"><span id="draft-status">{% if draft_restored %}Draft restored{% else %}Draft autosaves as you type{% endif %}</span>
+    · <button type="button" id="clear-draft" class="underline hover:text-red-600">Clear draft</button></div>
+</div>
+<form method="post" id="tool-form" data-save-url="{% url 'draft_save' %}" data-clear-url="{% url 'draft_clear' %}" class="space-y-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    {% if field.name == 'tier_used' %}<h2 class="border-t pt-5 text-lg font-semibold">Hands-on test</h2>{% endif %}
+    <div>
+      <label class="mb-1 block text-sm font-medium" {% if field.widget_type != 'radioselect' %}for="{{ field.id_for_label }}"{% endif %}>
+        {{ field.label }}{% if field.field.required %} <span class="text-red-500">*</span>{% endif %}
+      </label>
+      {% if field.widget_type == 'radioselect' %}
+        <div class="flex gap-6">
+          {% for radio in field %}
+            <label class="flex items-center gap-2">{{ radio.tag }} {{ radio.choice_label }}</label>
+          {% endfor %}
+        </div>
+      {% else %}
+        {{ field }}
+      {% endif %}
+      {% for error in field.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}
+      {% if field.name == 'features' or field.name == 'manual_vs_ai' %}
+      <button type="button" data-copy-prompt="{{ field.name }}" class="mt-2 rounded-md bg-indigo-600 px-3 py-1 text-sm font-medium text-white hover:bg-indigo-700">Copy ChatGPT prompt</button>
+      {% endif %}
+    </div>
+  {% endfor %}
+  <datalist id="price-tiers">{% for t in price_tiers %}<option value="{{ t }}">{% endfor %}</datalist>
+  <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white hover:bg-indigo-700">Save tool</button>
+</form>
+{% endblock %}
+{% block scripts %}{{ prompts|json_script:'prompts-data' }}<script src="{% static 'tools/draft.js' %}"></script>
+<script src="{% static 'tools/prompt.js' %}"></script>{% endblock %}

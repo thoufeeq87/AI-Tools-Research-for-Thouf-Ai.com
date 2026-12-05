@@ -1,0 +1,28 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AI Tools Tracker{% endblock %} · thoufai.com</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <header class="border-b bg-white">
+    <nav class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+      <a href="/" class="font-semibold text-indigo-600">thoufai.com · AI Tools</a>
+      <div class="flex gap-4 text-sm">
+        <a href="{% url 'tool_create' %}" class="hover:text-indigo-600">Add tool</a>
+        <a href="{% url 'tool_list' %}" class="hover:text-indigo-600">All tools</a>
+        <a href="{% url 'admin:index' %}" class="hover:text-indigo-600">Admin</a>
+      </div>
+    </nav>
+  </header>
+  <main class="mx-auto max-w-5xl px-4 py-8">
+    {% for message in messages %}
+      <div class="mb-4 rounded-lg bg-green-100 px-4 py-3 text-green-800">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
