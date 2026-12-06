@@ -122,3 +122,89 @@ class EditTests(TestCase):
         Draft.objects.create(pk=1, data={"name": "keep"})
         self.client.post(reverse("tool_edit", args=[self.tool.pk]), {"name": "N", "website": "n.com", "affiliate_application": "No"})
         self.assertEqual(Draft.objects.count(), 1)
+
+
+import shutil
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+
+_MEDIA = tempfile.mkdtemp()
+
+
+@override_settings(MEDIA_ROOT=_MEDIA)
+class MediaTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(_MEDIA, ignore_errors=True)
+
+    def base(self, **extra):
+        d = {"name": "M", "website": "m.com", "affiliate_application": "No"}
+        d.update(extra)
+        return d
+
+    def test_upload_photos_on_create(self):
+        files = [SimpleUploadedFile("a.png", b"\x89PNG" + b"0" * 50),
+                 SimpleUploadedFile("b.jpg", b"0" * 50)]
+        self.client.post(reverse("tool_create"), {**self.base(), "files": files})
+        t = AITool.objects.get()
+        self.assertEqual([m.kind for m in t.media.all()], ["image", "image"])
+        m = t.media.get(original_name="a.png")
+        self.assertEqual(m.original_name, "a.png")
+        self.assertTrue(self.client.get(m.file.url if False else reverse("media", args=[m.file.name])).status_code == 200)
+
+    def test_videos_are_not_uploadable(self):
+        r = self.client.post(reverse("tool_create"), {
+            **self.base(), "files": [SimpleUploadedFile("rec.mp4", b"0" * 100)]})
+        self.assertContains(r, "Put videos on YouTube")
+        self.assertEqual(AITool.objects.count(), 0)
+
+    def test_rejects_bad_type_and_saves_nothing(self):
+        r = self.client.post(reverse("tool_create"), {
+            **self.base(), "files": [SimpleUploadedFile("x.exe", b"MZ")]})
+        self.assertContains(r, "unsupported type")
+        self.assertEqual(AITool.objects.count(), 0)
+
+    def test_rejects_oversize_image(self):
+        from . import uploads
+        with self.settings():
+            old = uploads.MAX_IMAGE_BYTES
+            uploads.MAX_IMAGE_BYTES = 10
+            try:
+                r = self.client.post(reverse("tool_create"), {
+                    **self.base(), "files": [SimpleUploadedFile("big.jpg", b"0" * 50)]})
+            finally:
+                uploads.MAX_IMAGE_BYTES = old
+        self.assertContains(r, "too large")
+
+    def test_edit_adds_and_deletes_media(self):
+        t = AITool.objects.create(name="E", website="https://e.com")
+        self.client.post(reverse("tool_edit", args=[t.pk]), {
+            **self.base(name="E"), "files": [SimpleUploadedFile("p.jpg", b"0" * 20)]})
+        m = t.media.get()
+        import os
+        path = m.file.path
+        self.assertTrue(os.path.exists(path))
+        self.assertContains(self.client.get(reverse("tool_edit", args=[t.pk])), "p.jpg")
+        self.client.post(reverse("tool_edit", args=[t.pk]), {**self.base(name="E"), "delete_media": [m.pk]})
+        self.assertEqual(t.media.count(), 0)
+        self.assertFalse(os.path.exists(path))
+
+    def test_range_requests(self):
+        t = AITool.objects.create(name="R", website="https://r.com")
+        from .models import ToolMedia
+        m = ToolMedia.objects.create(tool=t, kind="video", original_name="v.mp4", size=100,
+                                     file=SimpleUploadedFile("v.mp4", bytes(range(100))))
+        url = reverse("media", args=[m.file.name])
+        r = self.client.get(url, HTTP_RANGE="bytes=10-19")
+        self.assertEqual(r.status_code, 206)
+        self.assertEqual(b"".join(r.streaming_content), bytes(range(10, 20)))
+        self.assertEqual(r["Content-Range"], "bytes 10-19/100")
+        self.assertEqual(self.client.get(url, HTTP_RANGE="bytes=500-").status_code, 416)
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_media_path_traversal_blocked(self):
+        self.assertEqual(self.client.get("/media/../../etc/passwd").status_code, 404)
+        self.assertEqual(self.client.get(reverse("media", args=["../manage.py"])).status_code, 404)

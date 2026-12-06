@@ -136,6 +136,10 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# Uploaded photos/videos: files on disk (a persistent volume in production).
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
+MEDIA_URL = 'media/'
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
@@ -154,3 +158,4 @@ APP_PREFIX = os.environ.get("APP_PREFIX", "").rstrip("/")
 if APP_PREFIX:
     FORCE_SCRIPT_NAME = APP_PREFIX
     STATIC_URL = APP_PREFIX + "/static/"
+    MEDIA_URL = APP_PREFIX + "/media/"

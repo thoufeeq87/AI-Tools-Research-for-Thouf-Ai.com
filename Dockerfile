@@ -12,8 +12,8 @@ COPY . .
 # Collect static files at build time (the key here is only for the build step).
 RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput
 
-RUN useradd -m app && chown -R app /app
-USER app
+# Runs as root only to fix volume ownership; entrypoint then drops to user 'app'.
+RUN useradd -m app && mkdir -p /app/media && chown -R app /app
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \

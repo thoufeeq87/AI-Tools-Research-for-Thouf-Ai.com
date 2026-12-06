@@ -9,7 +9,7 @@
     · <button type="button" id="clear-draft" class="underline hover:text-red-600">Clear draft</button></div>
   {% endif %}
 </div>
-<form method="post" id="tool-form" {% if not tool %}data-save-url="{% url 'draft_save' %}" data-clear-url="{% url 'draft_clear' %}" {% endif %}class="space-y-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+<form method="post" enctype="multipart/form-data" id="tool-form" {% if not tool %}data-save-url="{% url 'draft_save' %}" data-clear-url="{% url 'draft_clear' %}" {% endif %}class="space-y-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
   {% csrf_token %}
   {{ form.non_field_errors }}
   {% for field in form %}
@@ -33,6 +33,25 @@
       {% endif %}
     </div>
   {% endfor %}
+  <div class="border-t pt-5">
+    <h2 class="mb-2 text-lg font-semibold">Photos</h2>
+    {% if media_items %}
+    <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {% for m in media_items %}
+      <div class="rounded-lg border p-2">
+        <a href="{{ m.file.url }}" target="_blank"><img src="{{ m.file.url }}" alt="{{ m.original_name }}" class="max-h-48 w-full rounded object-contain"></a>
+        <label class="mt-2 flex items-center gap-2 text-sm text-red-600">
+          <input type="checkbox" name="delete_media" value="{{ m.pk }}"> Delete {{ m.original_name }}
+        </label>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <input type="file" name="files" id="id_files" multiple accept="{{ accept }}"
+      class="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-white hover:file:bg-indigo-700">
+    <p class="mt-1 text-xs text-slate-500">Photos only (jpg, png, gif, webp), up to 10 MB each. For videos, upload to YouTube and paste the link in "Screenshot or Video Link" above.</p>
+    {% for e in upload_errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}
+  </div>
   <datalist id="price-tiers">{% for t in price_tiers %}<option value="{{ t }}">{% endfor %}</datalist>
   <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white hover:bg-indigo-700">{% if tool %}Save changes{% else %}Save tool{% endif %}</button>
   {% if tool %}<a href="{% url 'tool_list' %}" class="ml-3 text-slate-600 underline">Cancel</a>{% endif %}

@@ -11,7 +11,7 @@
   });
 
   const fields = () => Array.from(form.elements).filter(
-    (el) => el.name && el.name !== "csrfmiddlewaretoken" && el.type !== "submit" && el.type !== "button");
+    (el) => el.name && el.name !== "csrfmiddlewaretoken" && el.type !== "submit" && el.type !== "button" && el.type !== "file");
 
   function collect() {
     const data = {};

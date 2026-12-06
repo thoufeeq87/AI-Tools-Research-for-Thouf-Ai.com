@@ -24,7 +24,11 @@ Coolify → your Project → **+ New → Database → PostgreSQL**. Start it, th
 | `DATABASE_URL` | the internal Postgres URL from step 2 |
 | `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_PASSWORD` / `DJANGO_SUPERUSER_EMAIL` | optional: creates the admin user on first start (remove the password afterwards) |
 
-## 5. Deploy
+## 5. Persistent storage for uploads (required)
+Uploaded photos are saved as files, with their records in Postgres. (Videos are not uploaded: host them on YouTube and paste the link in "Screenshot or Video Link".) Without a volume they are lost on every redeploy.
+App → **Persistent Storage → Add** → Volume mount, **Destination path `/app/media`**. Photos are small (max 10 MB each), so disk use stays low. Include this volume in your server backups.
+
+## 6. Deploy
 Click **Deploy**. On each start the container runs `migrate`, then gunicorn. Health check: `/healthz`.
 Admin: `https://<domain>/admin/`.
 

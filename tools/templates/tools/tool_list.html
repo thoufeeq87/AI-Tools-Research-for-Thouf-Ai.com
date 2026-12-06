@@ -8,7 +8,7 @@
       <tr>
         <th class="px-3 py-2">NO</th><th class="px-3 py-2">Name</th><th class="px-3 py-2">Website</th>
         <th class="px-3 py-2">Price Tier</th><th class="px-3 py-2">Pay Rate</th><th class="px-3 py-2">Time Frame</th>
-        <th class="px-3 py-2">Blog Post</th><th class="px-3 py-2">Applied</th><th class="px-3 py-2"></th></tr>
+        <th class="px-3 py-2">Blog Post</th><th class="px-3 py-2">Applied</th><th class="px-3 py-2">Files</th><th class="px-3 py-2"></th></tr>
     </thead>
     <tbody class="divide-y">
       {% for t in tools %}
@@ -18,10 +18,11 @@
         <td class="px-3 py-2">{{ t.price_tier }}</td><td class="px-3 py-2">{{ t.affiliate_pay_rate }}</td>
         <td class="px-3 py-2">{{ t.time_frame }}</td><td class="px-3 py-2">{{ t.blog_post }}</td>
         <td class="px-3 py-2">{{ t.affiliate_application }}</td>
+        <td class="px-3 py-2">{{ t.media_count }}</td>
         <td class="px-3 py-2"><a class="font-medium text-indigo-600 hover:underline" href="{% url 'tool_edit' t.pk %}">Edit</a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="9" class="px-3 py-6 text-center text-slate-500">No tools yet. <a class="text-indigo-600 underline" href="{% url 'tool_create' %}">Add one</a>.</td></tr>
+      <tr><td colspan="10" class="px-3 py-6 text-center text-slate-500">No tools yet. <a class="text-indigo-600 underline" href="{% url 'tool_create' %}">Add one</a>.</td></tr>
       {% endfor %}
     </tbody>
   </table>

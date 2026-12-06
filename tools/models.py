@@ -52,3 +52,44 @@ class Draft(models.Model):
 
     def __str__(self):
         return f"Draft: {self.data.get('name') or '(untitled)'}"
+
+
+def media_upload_to(instance, filename):
+    import os
+    import uuid
+
+    ext = os.path.splitext(filename)[1].lower()
+    return f"tools/{instance.tool_id}/{uuid.uuid4().hex}{ext}"
+
+
+class ToolMedia(models.Model):
+    """A photo or screen recording attached to a tool (file on disk, record in DB)."""
+
+    class Kind(models.TextChoices):
+        IMAGE = "image", "Photo"
+        VIDEO = "video", "Video"
+
+    tool = models.ForeignKey(AITool, on_delete=models.CASCADE, related_name="media")
+    file = models.FileField(upload_to=media_upload_to, max_length=300)
+    kind = models.CharField(max_length=5, choices=Kind.choices)
+    original_name = models.CharField(max_length=255, blank=True)
+    size = models.PositiveBigIntegerField(default=0)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["uploaded_at", "id"]
+        verbose_name = "tool media file"
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.original_name or self.file.name}"
+
+
+from django.db.models.signals import post_delete  # noqa: E402
+from django.dispatch import receiver  # noqa: E402
+
+
+@receiver(post_delete, sender=ToolMedia)
+def delete_media_file(sender, instance, **kwargs):
+    """Remove the file from disk when its record (or its tool) is deleted."""
+    if instance.file:
+        instance.file.delete(save=False)
