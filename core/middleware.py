@@ -9,6 +9,6 @@ class HealthCheckMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path == "/healthz":
+        if request.path_info == "/healthz":
             return HttpResponse("ok")
         return self.get_response(request)

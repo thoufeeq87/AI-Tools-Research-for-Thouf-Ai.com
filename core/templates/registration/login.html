@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-sm rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+  <h1 class="mb-4 text-xl font-bold">Log in</h1>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% if form.errors %}<p class="rounded-lg bg-red-100 px-3 py-2 text-sm text-red-700">Wrong username or password.</p>{% endif %}
+    <div>
+      <label for="id_username" class="mb-1 block text-sm font-medium">Username</label>
+      <input type="text" name="username" id="id_username" autofocus autocapitalize="none" autocomplete="username" required
+        class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+    </div>
+    <div>
+      <label for="id_password" class="mb-1 block text-sm font-medium">Password</label>
+      <input type="password" name="password" id="id_password" autocomplete="current-password" required
+        class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="w-full rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white hover:bg-indigo-700">Log in</button>
+  </form>
+</div>
+{% endblock %}

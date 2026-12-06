@@ -63,6 +63,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.auth.middleware.LoginRequiredMiddleware',  # every view needs login unless exempt
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -159,3 +160,8 @@ if APP_PREFIX:
     FORCE_SCRIPT_NAME = APP_PREFIX
     STATIC_URL = APP_PREFIX + "/static/"
     MEDIA_URL = APP_PREFIX + "/media/"
+
+# Login: all pages require it except /login/, /healthz, static files and the admin's own login.
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'tool_create'
+LOGOUT_REDIRECT_URL = 'login'

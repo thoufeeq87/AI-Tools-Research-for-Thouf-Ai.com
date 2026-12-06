@@ -39,3 +39,9 @@ Admin: `https://<domain>/admin/`.
   (Django login or Coolify/Traefik basic auth).
 - Backups: enable scheduled backups on the Postgres resource in Coolify.
 - Local dev still uses SQLite when `DATABASE_URL` is unset.
+
+## Login
+All app pages require login (`/login/`); `/healthz` and static files stay public.
+The login uses the Django users you create: `python manage.py createsuperuser`
+(or the `DJANGO_SUPERUSER_*` variables). The admin at `/admin/` shares the same session.
+To add another user, create one in the admin.

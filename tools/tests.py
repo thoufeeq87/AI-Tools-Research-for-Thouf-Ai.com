@@ -1,7 +1,17 @@
-from django.test import TestCase
+from django.contrib.auth import get_user_model
+from django.test import TestCase as DjangoTestCase
 from django.urls import reverse
 
 from .models import AITool, Draft
+
+
+class TestCase(DjangoTestCase):
+    """Logged-in client by default; the app requires login."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = get_user_model().objects.create_user("me", password="pw12345!")
+        self.client.force_login(self.user)
 
 
 class ToolFormTests(TestCase):
@@ -93,6 +103,7 @@ class HealthTests(TestCase):
 
 class EditTests(TestCase):
     def setUp(self):
+        super().setUp()
         self.tool = AITool.objects.create(name="Old", website="https://old.com", easy_to_use="yes")
 
     def test_edit_page_prefilled_without_draft_ui(self):
@@ -208,3 +219,32 @@ class MediaTests(TestCase):
     def test_media_path_traversal_blocked(self):
         self.assertEqual(self.client.get("/media/../../etc/passwd").status_code, 404)
         self.assertEqual(self.client.get(reverse("media", args=["../manage.py"])).status_code, 404)
+
+
+class LoginTests(DjangoTestCase):
+    def test_pages_redirect_to_login_when_anonymous(self):
+        for name, args in [("tool_create", []), ("tool_list", []), ("tool_edit", [1]),
+                           ("draft_save", []), ("draft_clear", []), ("media", ["tools/1/x.png"])]:
+            r = self.client.get(reverse(name, args=args))
+            self.assertEqual(r.status_code, 302, name)
+            self.assertTrue(r["Location"].startswith("/login/?next="), name)
+
+    def test_anonymous_post_does_not_save(self):
+        self.client.post(reverse("tool_create"), {"name": "X", "website": "x.com", "affiliate_application": "No"})
+        self.assertEqual(AITool.objects.count(), 0)
+
+    def test_login_flow_and_logout(self):
+        get_user_model().objects.create_user("me", password="pw12345!")
+        self.assertEqual(self.client.get(reverse("login")).status_code, 200)
+        bad = self.client.post(reverse("login"), {"username": "me", "password": "nope"})
+        self.assertContains(bad, "Wrong username or password")
+        ok = self.client.post(reverse("login"), {"username": "me", "password": "pw12345!"})
+        self.assertRedirects(ok, reverse("tool_create"))
+        self.assertEqual(self.client.get(reverse("tool_list")).status_code, 200)
+        self.client.post(reverse("logout"))
+        self.assertEqual(self.client.get(reverse("tool_list")).status_code, 302)
+
+    def test_healthz_and_admin_login_stay_reachable(self):
+        self.assertEqual(self.client.get("/healthz").status_code, 200)
+        r = self.client.get("/admin/login/")
+        self.assertEqual(r.status_code, 200)
