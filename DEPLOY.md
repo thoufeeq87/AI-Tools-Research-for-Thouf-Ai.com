@@ -45,3 +45,14 @@ All app pages require login (`/login/`); `/healthz` and static files stay public
 The login uses the Django users you create: `python manage.py createsuperuser`
 (or the `DJANGO_SUPERUSER_*` variables). The admin at `/admin/` shares the same session.
 To add another user, create one in the admin.
+
+## Video compression tool (`/compress/`)
+- The Docker image installs **ffmpeg** (apt). After a deploy, check in the app terminal: `ffmpeg -version`.
+- Uploads (up to 2 GB) and results live on the `/app/media` volume under `compress/`; jobs and files are
+  deleted after 24 h (`COMPRESS_JOB_TTL_HOURS`), cleaned on page visits or by `python manage.py cleanup_compression`.
+- Disk: one job needs roughly input + output size (a few GB at peak). Size the volume/server accordingly.
+- One video is encoded at a time (a lock on the media volume); others wait as "Queued". `preset slow` can take
+  longer than the video itself on a small VPS.
+- If the domain is proxied by Cloudflare (orange cloud), uploads are limited to 100 MB on the free plan.
+  Use "DNS only" for the domain, or upload smaller files.
+- If a container restarts mid-job, that job is marked failed ("Interrupted") and must be uploaded again.

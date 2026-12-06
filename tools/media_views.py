@@ -4,6 +4,7 @@ import os
 from django.conf import settings
 from django.http import Http404, HttpResponse, StreamingHttpResponse
 from django.utils._os import safe_join
+from django.utils.http import content_disposition_header
 
 CHUNK = 1024 * 1024
 
@@ -20,14 +21,8 @@ def _iter_range(path, start, length):
             yield data
 
 
-def serve_media(request, path):
-    """Serve uploaded files with HTTP Range support (needed for video seeking/Safari)."""
-    try:
-        full = safe_join(settings.MEDIA_ROOT, path)
-    except Exception:
-        raise Http404
-    if not os.path.isfile(full):
-        raise Http404
+def range_file_response(request, full, download_name=None):
+    """Stream a file with HTTP Range support (for video seeking and resumable downloads)."""
     size = os.path.getsize(full)
     ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
 
@@ -56,7 +51,22 @@ def serve_media(request, path):
     resp["Content-Length"] = str(length)
     resp["Accept-Ranges"] = "bytes"
     resp["X-Content-Type-Options"] = "nosniff"
-    resp["Cache-Control"] = "private, max-age=3600"
+    if download_name:
+        resp["Content-Disposition"] = content_disposition_header(True, download_name)
+        resp["Cache-Control"] = "private, no-store"
+    else:
+        resp["Cache-Control"] = "private, max-age=3600"
     if status == 206:
         resp["Content-Range"] = f"bytes {start}-{end}/{size}"
     return resp
+
+
+def serve_media(request, path):
+    """Serve uploaded files (photos) with Range support."""
+    try:
+        full = safe_join(settings.MEDIA_ROOT, path)
+    except Exception:
+        raise Http404
+    if not os.path.isfile(full):
+        raise Http404
+    return range_file_response(request, full)

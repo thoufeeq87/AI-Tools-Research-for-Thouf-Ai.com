@@ -14,6 +14,7 @@
       <div class="flex items-center gap-4 text-sm">
         <a href="{% url 'tool_create' %}" class="hover:text-indigo-600">Add tool</a>
         <a href="{% url 'tool_list' %}" class="hover:text-indigo-600">All tools</a>
+        <a href="{% url 'compress_home' %}" class="hover:text-indigo-600">Compress video</a>
         <a href="{% url 'admin:index' %}" class="hover:text-indigo-600">Admin</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}
           <button type="submit" class="text-slate-600 hover:text-red-600">Log out ({{ user.get_username }})</button>

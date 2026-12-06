@@ -1,0 +1,40 @@
+{% extends "core/base.html" %}
+{% block title %}Compress: {{ job.original_name }}{% endblock %}
+{% block content %}
+<a href="{% url 'compress_home' %}" class="text-sm text-indigo-600 hover:underline">← Compress another video</a>
+<h1 class="mb-1 mt-2 break-all text-2xl font-bold">{{ job.original_name }}</h1>
+<p class="mb-6 text-sm text-slate-600">Quality: {{ job.get_crf_display }} · Kept for {{ ttl_hours }} hours after upload.</p>
+
+<div id="job" data-status-url="{% url 'compress_status' job.pk %}" class="space-y-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+  <p id="status" class="font-medium">{{ job.get_status_display }}</p>
+  <div class="h-3 w-full overflow-hidden rounded-full bg-slate-200"><div id="bar" class="h-3 bg-indigo-600" style="width: {{ job.progress }}%"></div></div>
+  <p id="detail" class="text-sm text-slate-600"></p>
+  <p id="error" class="whitespace-pre-wrap text-sm text-red-600">{{ job.error }}</p>
+  <a id="download" href="{% if job.status == 'done' %}{% url 'compress_download' job.pk %}{% endif %}"
+     class="{% if job.status != 'done' %}hidden {% endif %}inline-block rounded-lg bg-green-600 px-5 py-2 font-medium text-white hover:bg-green-700">Download compressed video</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const root = document.getElementById("job");
+  const $ = (id) => document.getElementById(id);
+  const fmt = (b) => b > 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : (b / 1024).toFixed(0) + " KB";
+  let timer;
+  function render(d) {
+    $("bar").style.width = d.progress + "%";
+    $("status").textContent = d.status === "processing" ? "Compressing… " + d.progress + "%" : d.status_label;
+    $("error").textContent = d.error || "";
+    if (d.status === "done") {
+      $("detail").textContent = "Before: " + fmt(d.input_size) + " → After: " + fmt(d.output_size) + " (saved " + d.saved_percent + "%)";
+      $("download").href = d.download_url; $("download").classList.remove("hidden");
+    } else if (d.status === "queued") {
+      $("detail").textContent = "Waiting for another compression to finish…";
+    }
+    if (d.status === "done" || d.status === "failed") clearInterval(timer);
+  }
+  function poll() { fetch(root.dataset.statusUrl, {headers: {Accept: "application/json"}}).then(r => r.json()).then(render).catch(() => {}); }
+  poll(); timer = setInterval(poll, 2000);
+})();
+</script>
+{% endblock %}

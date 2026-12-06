@@ -1,0 +1,91 @@
+{% extends "core/base.html" %}
+{% block title %}Compress video{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-2xl font-bold">Compress a video</h1>
+<p class="mb-6 text-sm text-slate-600">Converts to MP4, up to 1080p at 30 fps (H.264 + AAC), ready for YouTube. Max {{ max_gb|floatformat:"-1" }} GB. Files are deleted after {{ ttl_hours }} hours.</p>
+
+<form id="compress-form" method="post" enctype="multipart/form-data" class="space-y-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+  {% csrf_token %}
+  <div>
+    <label for="id_file" class="mb-1 block text-sm font-medium">Video file</label>
+    <input type="file" name="file" id="id_file" accept="{{ accept }}" required
+      class="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-white hover:file:bg-indigo-700">
+  </div>
+  <div>
+    <label for="id_crf" class="mb-1 block text-sm font-medium">Quality</label>
+    <select name="crf" id="id_crf" class="w-full rounded-lg border border-slate-300 px-3 py-2">
+      {% for value, label in form.fields.crf.choices %}
+        <option value="{{ value }}" {% if value == 26 %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <p class="mt-1 text-xs text-slate-500">If text looks soft, choose Better quality. For a smaller file, choose Smaller.</p>
+  </div>
+  <p id="form-error" class="text-sm text-red-600">{% for e in form.file.errors %}{{ e }} {% endfor %}{% for e in form.crf.errors %}{{ e }} {% endfor %}</p>
+  <div id="upload-progress" class="hidden">
+    <div class="h-3 w-full overflow-hidden rounded-full bg-slate-200"><div id="upload-bar" class="h-3 w-0 bg-indigo-600"></div></div>
+    <p id="upload-text" class="mt-1 text-sm text-slate-600"></p>
+  </div>
+  <button type="submit" id="submit-btn" class="rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white hover:bg-indigo-700">Upload &amp; compress</button>
+</form>
+
+<h2 class="mb-3 mt-10 text-lg font-semibold">Recent jobs</h2>
+<div class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+  <table class="min-w-full text-sm">
+    <thead class="bg-slate-100 text-left text-xs uppercase text-slate-600">
+      <tr><th class="px-3 py-2">File</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">Before</th><th class="px-3 py-2">After</th><th class="px-3 py-2">When</th></tr>
+    </thead>
+    <tbody class="divide-y">
+    {% for j in jobs %}
+      <tr>
+        <td class="px-3 py-2"><a class="text-indigo-600 hover:underline" href="{% url 'compress_detail' j.pk %}">{{ j.original_name }}</a></td>
+        <td class="px-3 py-2">{{ j.get_status_display }}{% if j.status == 'processing' %} {{ j.progress }}%{% endif %}</td>
+        <td class="px-3 py-2">{{ j.input_size|filesizeformat }}</td>
+        <td class="px-3 py-2">{% if j.status == 'done' %}{{ j.output_size|filesizeformat }} (−{{ j.saved_percent }}%){% else %}–{% endif %}</td>
+        <td class="px-3 py-2">{{ j.created_at|timesince }} ago</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="px-3 py-6 text-center text-slate-500">No jobs yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const form = document.getElementById("compress-form");
+  const bar = document.getElementById("upload-bar");
+  const text = document.getElementById("upload-text");
+  const box = document.getElementById("upload-progress");
+  const err = document.getElementById("form-error");
+  const btn = document.getElementById("submit-btn");
+  const fmt = (b) => b > 1048576 ? (b / 1048576).toFixed(0) + " MB" : (b / 1024).toFixed(0) + " KB";
+
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    err.textContent = "";
+    btn.disabled = true;
+    box.classList.remove("hidden");
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", form.action || window.location.href);
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      const pct = Math.round(e.loaded * 100 / e.total);
+      bar.style.width = pct + "%";
+      text.textContent = "Uploading " + fmt(e.loaded) + " of " + fmt(e.total) + " (" + pct + "%)";
+    };
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status === 200 && data.ok) { window.location = data.url; return; }
+      const msgs = data.errors ? Object.values(data.errors).flat() : ["Upload failed (" + xhr.status + ")."];
+      err.textContent = msgs.join(" ");
+      btn.disabled = false; box.classList.add("hidden");
+    };
+    xhr.onerror = () => { err.textContent = "Network error during upload."; btn.disabled = false; box.classList.add("hidden"); };
+    xhr.send(new FormData(form));
+  });
+})();
+</script>
+{% endblock %}

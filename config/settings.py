@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'core',
     'tools',
+    'compressor',
 ]
 
 MIDDLEWARE = [
@@ -140,6 +141,12 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Uploaded photos/videos: files on disk (a persistent volume in production).
 MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
 MEDIA_URL = 'media/'
+# Big uploads are spooled here (same filesystem as the final files).
+FILE_UPLOAD_TEMP_DIR = MEDIA_ROOT / 'tmp'
+
+# Video compression tool
+COMPRESS_MAX_BYTES = 2 * 1024**3   # 2 GB per video
+COMPRESS_JOB_TTL_HOURS = 24        # delete jobs and files after this long
 
 
 # Email
